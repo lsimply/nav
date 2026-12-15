@@ -1,0 +1,7 @@
+project_id = "navi"
+[functions.sites]
+verify_jwt = false
+[functions.submit]
+verify_jwt = false
+[functions.feedback]
+verify_jwt = false

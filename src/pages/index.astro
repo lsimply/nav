@@ -1,0 +1,12 @@
+---
+import App from '../App';
+import '../style.css';
+import {catalog} from '../../supabase/functions/_shared/catalog';
+import {sample} from '../sample';
+const {NOTION_TOKEN,NOTION_DATA_SOURCE_ID}=import.meta.env;
+if(!!NOTION_TOKEN!==!!NOTION_DATA_SOURCE_ID) throw Error('必须同时配置 Notion Token 和数据源 ID');
+const sites=NOTION_TOKEN?await catalog(NOTION_TOKEN,NOTION_DATA_SOURCE_ID):sample;
+const base=new URL(import.meta.env.BASE_URL.replace(/\/?$/,'/'),Astro.site);
+const title='简屿 Navi · 你的浏览器起始页';const description='搜索网页，收藏常用网址，探索 AI、设计、开发与效率工具。';
+---
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>{title}</title><meta name="description" content={description}/><link rel="canonical" href={base}/><meta property="og:title" content={title}/><meta property="og:type" content="website"/><meta property="og:url" content={base}/><meta property="og:description" content={description}/><meta property="og:image" content={new URL('share.png',base)}/><link rel="icon" href={new URL('navi.svg',base).pathname}/><link rel="apple-touch-icon" href={new URL('touch.png',base).pathname}/><script is:inline>try{document.documentElement.dataset.theme=localStorage.getItem('navi-theme')||'auto'}catch{}</script></head><body><App client:load initial={sites}/><noscript>{sites.map(s=><p><a href={s.url}>{s.name}</a> {s.description}</p>)}</noscript></body></html>
