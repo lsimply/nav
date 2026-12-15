@@ -1,84 +1,288 @@
 # 简屿 Navi
 
-完整的功能、架构、配置、部署和维护说明见 [项目文档](PROJECT.md)。
-Cloudflare Pages 部署步骤与常见问题见 [Cloudflare 部署说明](CLOUDFLARE.md)。
+[English README](README.en.md)
 
-使用 Node 24，运行以下命令即可在本地体验。无配置时使用 60 个演示站点，游客收藏保存在 IndexedDB。关闭无痕窗口或清除站点数据可能导致收藏丢失，设置中提供 JSON 导入与导出。
+在线体验：[nav.lyhub.de](https://nav.lyhub.de)
 
-    npm ci
-    npm run dev
+简屿（Navi）是一个面向开发者和互联网用户的个人导航页。它把常用网站、搜索入口、收藏、日历和每日短句放在一个轻量首页里，支持桌面端键盘操作，也适合手机访问。
 
-生产预览使用 npm run build 和 npm run preview。桌面按 / 搜索，方向键选择，回车打开。首页显示前七个收藏，无收藏时显示精选。点击星标加入收藏，点击「我的收藏」中的铅笔修改分类或用表情自定义图标。分类由网址所属分组自动生成，空分类自动消失。桌面拖动调整顺序，手机可在快速访问的编辑模式调整前七项。
+![简屿首页](public/share.png)
 
-## 自动连接 Notion
+[![GitHub stars](https://img.shields.io/github/stars/lsimply/nav?style=flat-square)](https://github.com/lsimply/nav/stargazers)
+[![GitHub forks](https://img.shields.io/github/forks/lsimply/nav?style=flat-square)](https://github.com/lsimply/nav/network/members)
 
-1. 在 Notion 的「设置 → 连接 → 开发或管理集成」新建工作区内部集成，启用读取与插入内容权限。创建一个空白私有页面，从该页面的「··· → 连接」添加集成。父页面及其子页面只授权给管理人员，切勿发布到网络。
-2. 首次使用且没有 .env 时复制 .env.example 为 .env。填入 NOTION_TOKEN（内部集成密钥）和 NOTION_PARENT_PAGE（该私有页面的复制链接，或页面 ID）。不要把 .env 上传至仓库，也不要使用 PUBLIC_ 前缀保存密钥。
-3. 运行 npm run notion:setup。脚本在该页面下建立「简屿 · 网站目录」与「简屿 · 私人反馈」，把两个数据源 ID 写回本机 .env，并添加 60 个已发布的示例网站与待审核、已发布、已下架、首页精选视图。若只需空表或修复视图，请使用 npm run notion:empty。已有数据库不会被清空。脚本按 URL 跳过已有条目，包括已下架和待审条目。再次运行带示例命令会补入已删除或改过 URL 的示例。新建或写入失败后可按需重试。若视图接口不可用，可手动按 Status 和 Featured 筛选。
-4. 运行 npm run notion:check 只读检查表结构和有效网址数。运行 npm run dev 后用显示的本机地址测试。已配置 Notion 时，开发服务在回环地址提供 /__navi/sites、/__navi/submit 和 /__navi/feedback，按路由做单机限流。使用 npm run preview 查看的是静态构建结果。静态托管时请按后文配置 Supabase 才能使用实时刷新、投稿及反馈。
+如果这个项目对你有帮助，欢迎在 GitHub 点一个 Star、关注作者并分享给需要的人。项目会继续维护，并持续更新功能、修复问题和改进使用体验。
 
-## 手动连接已有数据源
+线上版本可以直接打开使用：**[nav.lyhub.de](https://nav.lyhub.de)**。如果你要部署自己的版本，请按照下文 Fork、配置 Supabase/Notion 并重新发布。
 
-补入从猫猫导航筛选的 40 个网站可运行 `node --env-file=.env scripts/import-mao-sites.mjs`。脚本按网址去重，保留已有条目、审核状态和排序，并将新条目追加为已发布；重复运行不会重复添加。
+[![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Astro](https://img.shields.io/badge/Astro-7-BC52EE?logo=astro&logoColor=white)](https://astro.build/)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-1. 创建私有数据源，向内部集成授予读取与新增内容权限并连接该数据源。使用数据源 ID，勿填视图 ID。复制 .env.example 为 .env，填写 NOTION_TOKEN 与 NOTION_DATA_SOURCE_ID。构建使用 2025-09-03 版本接口分页读取。两个值都留空时使用演示数据。
-2. 按下表配置列，列名区分大小写。Status 使用 Select 单选，创建「待审核」「已发布」「已下架」选项。不要公开整个 Notion 表。
+如果这个项目对你有帮助，欢迎在 GitHub 点个 Star、关注仓库，并把使用体验或改进建议提交到 Issues。项目会继续更新功能、修复已知问题。
 
-|列名|Notion 类型|用途|
-|---|---|---|
-|Name|Title|名称|
-|URL|URL|原始链接|
-|Category|Select|管理员确认分类|
-|Tags|Multi-select|标签|
-|Description|Text|原创简介|
-|Icon（可选）|Text 或 URL|表情或 HTTPS 图片链接；留空自动获取网站图标|
-|Featured|Checkbox|首页优先展示|
-|Order|Number|升序|
-|Status|Select|仅已发布对外显示|
-|Suggested、Contact|各一列 Text|私有投稿分类建议和联系方式|
+## 从 GitHub 复制并运行
 
-3. 在 Notion 检查待审核条目的网址、推荐理由和版权，重写简介并选择分类，改为已发布。只在页面初始化、手动刷新或出错后点击重试时请求公共目录。已打开的页面不轮询。网络失败显示上次成功结果或静态快照。搜索引擎、禁用脚本的浏览器及静态资源保留构建时快照，下架时请同时手动重建，曾公开的信息无法从既有备份中撤回。
+推荐先 Fork 本仓库，再克隆你自己的副本：
 
-## Supabase
+```bash
+git clone https://github.com/你的用户名/nav.git
+cd nav
+npm ci
+npm run dev
+```
 
-图标优先使用 Notion 的 `Icon`（也支持 `图标`）列，其次使用该行的表情或外部图片图标；没有设置时，使用内置品牌图标或按网站域名自动获取 favicon。自动获取会向 Google favicon 服务请求网站域名，不发送网址路径或查询参数；失败后尝试网站 `/favicon.ico`，再显示首字。Notion 上传图片的临时链接不适合长期保存，请使用稳定的 HTTPS 图片链接。个人收藏编辑框也支持表情或图片链接。修改后使用目录刷新；静态快照需重新构建，线上实时目录需更新 `sites` Edge Function。
+也可以直接克隆原仓库进行体验：
 
-1. 创建项目，在 SQL 编辑器执行 supabase/migrations/20261215000000_navi.sql 一次。按下方说明启用 GitHub 登录。设置 PUBLIC_SUPABASE_URL（无末尾斜线）和 PUBLIC_SUPABASE_KEY（publishable 或 anon），绝不能填 service_role。
-2. 在 Edge Functions 的 Secrets 设置 SITE_ORIGIN（完整来源，例如 https://name.github.io，不带路径或末尾斜线），NOTION_TOKEN、NOTION_DATA_SOURCE_ID。开发时使用对应的本地来源。SUPABASE_URL 与 SUPABASE_SERVICE_ROLE_KEY 由平台提供。只向受信任的代理开放入口，确保平台覆盖客户端 IP 请求头。每个投稿或反馈接口对同一 IP 每分钟允许 4 次，公共目录 30 次。生产环境建议同时配置 PUBLIC_TURNSTILE_KEY 和 TURNSTILE_SECRET。
-3. 反馈渠道任选其一。Telegram 使用 TELEGRAM_BOT_TOKEN 和 TELEGRAM_CHAT_ID。飞书使用 FEISHU_WEBHOOK，图片需要 FEISHU_APP_ID、FEISHU_APP_SECRET 和图片上传权限。Notion 使用 NOTION_FEEDBACK_ID，连接具有 Name 标题字段的独立私有数据源。多项配置时按上述顺序选第一个。截图限 3 MB，反馈内容直推，数据库仅保存短期限流计数与用户收藏。
-4. 在已登录并关联项目的 Supabase CLI 中从仓库根目录运行下列命令。三条公开接口由函数校验来源、限额和参数，收藏读写走 Supabase 身份认证、RLS 和带版本检查的 RPC。跨设备并发冲突时保护先写入的版本，另一端需重试。Realtime 更新私人收藏，不会刷新公共目录。
+```bash
+git clone https://github.com/lsimply/nav.git
+```
 
-    supabase functions deploy sites
-    supabase functions deploy submit
-    supabase functions deploy feedback
+如果你准备修改代码，请从自己的 Fork 创建分支：
 
-### GitHub 登录配置
+```bash
+git checkout -b feat/your-change
+```
 
-网站同时提供 GitHub 和邮箱验证码登录。邮箱方式需在 Supabase 启用 Email Provider、配置 SMTP，并在 Magic Link 与 Confirm signup 邮件模板中包含 `{{ .Token }}`；前端输入邮件中的验证码完成登录。
+提交前运行检查命令，并通过 Pull Request 提交修改。请不要提交 `.env`、`node_modules/`、`dist/` 或 `video/` 目录中的本地素材。
 
-首页时间显示时、分，点击日期可展开月历。日期下方的短句按本地日期轮换，点击可换一句；文案在 `src/daily-lines.ts` 中维护，无需网络接口。
-月历显示公历及中国大陆节假日，标注休假与调休上班；点击外部或按 Esc 可收起。放假数据在 `src/holidays.ts` 中逐年维护，已收录 2026、2027 年；未收录年份会显示提示，不自动推算调休。
+## 项目特点
 
-1. 在 Supabase 的 Authentication → Sign In / Providers → GitHub 中复制 Callback URL，通常为 `https://你的项目ID.supabase.co/auth/v1/callback`。
-2. 打开 GitHub → Settings → Developer settings → OAuth Apps → New OAuth App。Application name 填网站名称，Homepage URL 填网站地址（本地可用 `http://localhost:4321/`），Authorization callback URL 填第 1 步复制的 Supabase Callback URL，然后注册应用。
-3. 在该 GitHub OAuth App 页面复制 Client ID，点击 Generate a new client secret。将两者填入 Supabase 的 GitHub Provider 配置，启用并保存。Client Secret 只放在 Supabase 后台，不要放入 PUBLIC_ 环境变量或前端代码。
-4. 在 Supabase → Authentication → URL Configuration 中，将 Site URL 设置为正式网站完整地址；在 Redirect URLs 中添加网站完整地址（包含子路径和末尾 `/`，例如 `https://name.github.io/nav/`），本地测试添加 `http://localhost:4321/`。若开发服务使用其他端口，添加对应地址。
-5. 在本地 `.env` 或部署环境中设置 `PUBLIC_SUPABASE_URL` 和 `PUBLIC_SUPABASE_KEY`，重启开发服务或重新部署。打开网站点击「登录」→「使用 GitHub 登录」，完成授权后会返回本站并加载账号收藏。SMTP 不参与此登录流程。
+- 以网站目录为核心，支持搜索、分类、标签、精选和失效链接反馈。
+- 游客可以直接使用，收藏保存在浏览器 IndexedDB 中，并支持 JSON 导入和导出。
+- 接入 Supabase 后可以使用 GitHub 或邮箱验证码登录，收藏会跨设备同步。
+- 接入 Notion 后，网站目录、网站投稿和反馈可以由后台维护。
+- 首页包含月历、中国大陆节假日、每日短句和浅色/深色主题。
+- 没有后端配置时仍能使用内置演示数据，不影响本地预览。
 
-参考：https://supabase.com/docs/guides/auth/social-login/auth-github
+## 快速开始
 
-## 发布
+项目需要 Node.js 24。首次运行：
 
-- GitHub Pages 选择 GitHub Actions。配置仓库 Secrets 中的两个 NOTION_ 变量、Variables 中的 PUBLIC_SUPABASE_URL、PUBLIC_SUPABASE_KEY、PUBLIC_CONTACT_EMAIL 和可选 PUBLIC_TURNSTILE_KEY。推送 main 或手动触发 Navi Pages。工作流自动计算站点根路径，上传 dist。正式发布使用独立可信域名，避免与不可信项目共享浏览器存储源。
-- Docker 在 .env 设置 PUBLIC_SITE_URL 为以 / 结尾的完整站点根地址和其余构建变量。运行 docker compose build --no-cache 和 docker compose up -d。Nginx 在本机 8080 提供静态文件，替换 Caddyfile 的示例域名后由宿主机 Caddy 代理。构建秘密通过 BuildKit 挂载，变更配置时重新构建。两种方案均需单独部署 Supabase 函数。
-- 在 Mac Safari 的设置中将正式网址设为主页，为新窗口和新标签页选择主页。iPhone 可将网址加入个人收藏或主屏幕。
+```bash
+npm ci
+npm run dev
+```
 
-## 验收清单
+打开终端显示的本地地址即可访问。常用命令：
 
-- 运行 npm run check、npm test、npx deno check supabase/functions/*/index.ts、npx deno test --allow-env tests/functions.test.ts、npm run build。测试使用内嵌 Postgres 及模拟外部接口。
-- 上线前确认域名、联系邮箱、实际隐私说明、版权和赞助标记，验证手机及桌面布局、主题切换、导入导出、断网回退。
-- 实际联调两台设备 GitHub 登录、授权取消后重试、合并与退出、审核前后可见性、截图转发、限流和 Turnstile。检查 Edge Functions 日志、认证日志和 Pages 构建状态。失败时重跑上一成功版本的发布流程。
+```bash
+npm run dev       # 开发模式
+npm run check     # Astro 类型检查
+npm test          # 运行测试
+npm run build     # 构建生产文件
+npm run preview   # 预览生产构建
+```
 
-## 资源
+不配置环境变量时，项目使用内置演示网站；收藏只保存在当前浏览器中。按 `/` 可以聚焦搜索框，方向键可以选择结果，回车打开网站。
 
-原创山景和分享图由 scripts/art.mjs 生成。品牌图标来自 @lobehub/icons-static-svg（MIT，Copyright LobeHub）和 react-icons 中的 Simple Icons，界面图标来自 Lucide。各品牌标志与名称归相应权利人所有。
+## 从 GitHub 复刻并部署
+
+如果你想运行自己的版本，建议先 Fork 本仓库，再克隆你自己的仓库。这样你可以独立配置数据源、登录方式和部署地址，也能自由修改代码。
+
+```bash
+git clone https://github.com/你的用户名/nav.git
+cd nav
+npm ci
+npm run dev
+```
+
+本项目的前端代码、数据库迁移和 Edge Functions 都在仓库中。你不需要复制作者的线上环境；按照下面的步骤创建自己的 Supabase 项目、Notion 数据源和部署环境即可。
+
+如果只想体验界面，也可以直接克隆后运行 `npm run dev`，不配置 Notion 和 Supabase 仍然可以使用演示数据。
+
+## 如何使用
+
+点击网站卡片或搜索结果可以打开网站，点击星标可以收藏。进入“我的收藏”后，可以修改分类、调整顺序或设置自定义图标。桌面端支持拖动排序，手机端在编辑模式中调整首页前七项。
+
+收藏数据可以在设置中导出为 JSON，也可以在另一台设备导入。游客清除浏览器站点数据或使用无痕窗口后，本地收藏可能消失。
+
+## 连接 Notion 管理网站目录
+
+Notion 用来保存公共网站目录、投稿和反馈。自动初始化方式如下：
+
+1. 在 Notion 中创建内部集成，开启读取和插入内容权限。
+2. 创建一个私有父页面，并将该页面连接到集成。
+3. 复制环境变量模板：
+
+   ```bash
+   cp .env.example .env
+   ```
+
+4. 在 `.env` 中填写 `NOTION_TOKEN` 和 `NOTION_PARENT_PAGE`。
+5. 初始化数据源和示例网站：
+
+   ```bash
+   npm run notion:setup
+   ```
+
+只想创建空表或修复视图时使用：
+
+```bash
+npm run notion:empty
+```
+
+检查数据源结构和有效网址：
+
+```bash
+npm run notion:check
+```
+
+`.env` 只保存在本地，不能提交到 GitHub。Notion 中网站的 `Status` 为“已发布”时，才会展示在公共目录中；用户投稿默认进入“待审核”。
+
+## Supabase：登录与跨设备收藏
+
+Supabase 负责用户登录、个人收藏、Realtime 同步和 Edge Functions。Notion 负责公共网站目录，两者分工如下：
+
+```text
+Supabase：登录、用户收藏、跨设备同步、接口限流
+Notion：网站目录、投稿、反馈内容
+```
+
+在 Supabase SQL 编辑器中执行一次：
+
+```text
+supabase/migrations/20261215000000_navi.sql
+```
+
+前端环境变量：
+
+```env
+PUBLIC_SUPABASE_URL=
+PUBLIC_SUPABASE_KEY=
+```
+
+`PUBLIC_SUPABASE_KEY` 可以是 publishable/anon key，绝不能填写 `service_role` key。然后在 Supabase Authentication 中启用 GitHub Provider，或配置邮箱验证码登录。
+
+三个 Edge Functions 位于 `supabase/functions/`：
+
+```bash
+supabase functions deploy sites
+supabase functions deploy submit
+supabase functions deploy feedback
+```
+
+它们分别负责读取已发布网站、接收网站投稿和接收用户反馈。网站投稿会写入 Notion 网站目录，并以“待审核”状态保存；它不会发送到 Telegram。Telegram 只用于反馈通知，只有配置 `TELEGRAM_BOT_TOKEN` 和 `TELEGRAM_CHAT_ID` 时才会收到反馈消息和截图。
+
+完整部署顺序如下：
+
+1. 在 Supabase SQL Editor 执行 `supabase/migrations/20261215000000_navi.sql`。
+2. 在 Supabase Secrets 中设置 `SITE_ORIGIN`、`NOTION_TOKEN`、`NOTION_DATA_SOURCE_ID`，以及可选的 Telegram、飞书或 Turnstile 配置。
+3. 在项目根目录运行上面的三个 `npx supabase functions deploy ...` 命令。
+4. 在网站部署环境中设置 `PUBLIC_SUPABASE_URL` 和 `PUBLIC_SUPABASE_KEY`，然后重新构建前端。
+
+修改 Edge Function 代码后需要重新部署对应函数；只修改 Supabase Secrets 时通常不需要重新部署。完整变量说明见 [PROJECT.md](PROJECT.md)。
+
+## 发布方式
+
+### GitHub Pages
+
+仓库已经包含 GitHub Actions 工作流。配置仓库变量后，推送 `main` 即可构建发布：
+
+- Secrets：`NOTION_TOKEN`、`NOTION_DATA_SOURCE_ID`
+- Variables：`PUBLIC_SUPABASE_URL`、`PUBLIC_SUPABASE_KEY`、`PUBLIC_CONTACT_EMAIL`
+- 可选：`PUBLIC_TURNSTILE_KEY`
+
+### Docker / Nginx
+
+如果使用自己的服务器，可以使用仓库中的 `Dockerfile`、`docker-compose.yml` 和 `nginx.conf` 构建静态站点，再由 Caddy 或其他网关提供 HTTPS。部署 Supabase Edge Functions 仍需单独完成。
+
+## 参与改进
+
+欢迎提出建议、报告问题和提交改进。提交前请先搜索已有 Issue，避免重复反馈。
+
+- 功能建议：提交 GitHub Issue，说明使用场景、期望行为和可能的界面方案。
+- Bug 反馈：请附上复现步骤、浏览器和系统、控制台错误，以及是否配置了 Supabase/Notion。
+- 代码改进：从自己的 Fork 创建分支，完成修改后提交 Pull Request，并说明改动原因和验证方式。
+- 内容与目录：网站收录、失效链接和简介修正可以通过站内反馈或 Issue 提出。
+
+项目会优先处理影响登录、收藏同步、网站目录和投稿反馈的稳定性问题。后续计划包括继续完善移动端体验、后台维护流程、错误提示和部署文档。
+
+## 许可证、原创与第三方资源
+
+本仓库中的 Navi 代码、页面结构、交互设计、文案和原创视觉资源由作者创作。除仓库明确标注的第三方依赖、品牌图标、网站名称和外部内容外，未经作者许可，不应将本项目整体复制、重新发布或用于商业产品。
+
+本项目按 [GNU GPL-3.0-only](LICENSE) 发布。你可以使用、学习、修改和分发本项目，但分发修改后的版本时，需要继续使用 GPL-3.0、提供相应源代码并保留版权和许可证信息。第三方依赖和品牌资源仍以各自的许可证及权利人的要求为准。
+
+如果你发现代码、图片、文案或第三方资源存在版权、归属或授权问题，请通过 GitHub Issue 联系作者，我们会核实并及时处理。
+
+## 项目结构
+
+```text
+src/                         页面、React 组件和样式
+public/                      Logo、分享图和静态资源
+scripts/                     Notion 初始化、导入和图片生成脚本
+supabase/functions/          Edge Functions
+supabase/migrations/         数据库表、RLS 和 RPC
+tests/                       导航、节假日和 Notion 测试
+PROJECT.md                   完整的配置、架构和部署说明
+```
+
+视频制作素材不属于网站运行所需内容，项目已将 `video/` 加入 `.gitignore`。本地生成的视频不应提交到仓库。
+
+## 检查与测试
+
+提交前建议运行：
+
+```bash
+npm run check
+npm test
+npm run build
+```
+
+如果修改了 Supabase Functions，还可以运行：
+
+```bash
+npx deno check supabase/functions/*/index.ts
+```
+
+## 参与贡献
+
+欢迎提交问题、文档改进和代码贡献。
+
+### 提交 Issue
+
+提交前请先搜索已有 Issue，避免重复反馈。新建 Issue 时请尽量提供：
+
+- 使用的系统、浏览器和 Node.js 版本；
+- 能稳定复现问题的操作步骤；
+- 期望结果和实际结果；
+- 必要的错误信息或截图。请遮盖 Token、邮箱和其他个人信息。
+
+### 提交 Pull Request
+
+1. Fork 仓库并创建独立分支。
+2. 保持一次 Pull Request 只解决一个主题。
+3. 更新与改动相关的文档或测试。
+4. 在提交前运行 `npm run check`、`npm test` 和 `npm run build`。
+5. 在 Pull Request 中说明改动内容、测试方式和可能影响。
+
+网站目录内容请确认来源可靠、链接有效，并尊重原网站的版权和服务条款。
+
+## 后续计划
+
+项目会持续完善以下方向：
+
+- 改进移动端导航和收藏编辑体验；
+- 增强目录审核、失效链接处理和反馈通知；
+- 修复使用过程中发现的兼容性和交互问题；
+- 根据社区 Issue 和 Pull Request 增加实用功能。
+
+欢迎通过 GitHub Issues 提交建议，也欢迎在使用后给项目点 Star，帮助项目被更多人看到。
+
+## 许可证与使用
+
+这是一个原创项目。页面结构、交互设计、项目代码和自制视觉资源由本项目维护者创作；第三方品牌图标、网站名称和网站内容仍归各自权利人所有。
+
+本项目按 [GNU GPL-3.0-only](LICENSE) 发布。你可以使用、学习、修改和分发本项目；分发修改后的版本时，需要继续使用 GPL-3.0、提供相应源代码，并保留版权和许可证信息。第三方依赖和品牌资源仍以各自的许可证及权利人的要求为准。
+
+## 相关文档
+
+- [完整项目文档](PROJECT.md)
+- [Cloudflare 部署说明](CLOUDFLARE.md)
+- [Supabase 数据库迁移](supabase/migrations/20261215000000_navi.sql)
+
+## 资源说明
+
+首页山景和分享图由 `scripts/art.mjs` 生成。品牌图标来自 `@lobehub/icons-static-svg` 和 `react-icons`，界面图标使用 Lucide。各品牌标志和名称归其权利人所有。
+

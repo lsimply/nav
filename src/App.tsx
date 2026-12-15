@@ -1,6 +1,12 @@
 import { Turnstile } from "./Turnstile";
 import { Calendar } from "./Calendar";
-import { SiGithub as Github, SiBaidu, SiDuckduckgo } from "react-icons/si";
+import {
+  SiGithub as Github,
+  SiBaidu,
+  SiDuckduckgo,
+  SiX,
+  SiBilibili,
+} from "react-icons/si";
 import { dailyLines } from "./daily-lines";
 import { useState, useEffect, useRef, type SyntheticEvent } from "react";
 import {
@@ -348,6 +354,16 @@ export default function App({ initial }: { initial: Site[] }) {
         className={"land " + (!home ? "compact" : "")}
         style={{ backgroundImage: "url(" + base + "dawn.webp)" }}
       />
+      <a
+        className="github-corner"
+        href="https://github.com/lsimply/nav"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="在 GitHub 查看简屿 Navi 项目"
+        title="在 GitHub 查看项目"
+      >
+        <Github aria-hidden="true" />
+      </a>
       <header>
         <button className="brand" onClick={() => change(0)}>
           <img src={base + "navi.svg"} alt="" />
@@ -690,6 +706,28 @@ export default function App({ initial }: { initial: Site[] }) {
       </main>
       <footer>
         © 2026 简屿 Navi{" "}
+        <a
+          className="github-link"
+          href="https://x.com/audawang"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="访问 X 上的 @audawang"
+          title="X · @audawang"
+        >
+          <SiX aria-hidden="true" />
+          {/* <span>X</span> */}
+        </a>
+        <a
+          className="github-link"
+          href="https://space.bilibili.com/595794474"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="访问哔哩哔哩个人空间"
+          title="哔哩哔哩"
+        >
+          <SiBilibili aria-hidden="true" />
+          {/* <span>哔哩哔哩</span> */}
+        </a>
         <button onClick={() => dialog("版权与 DMCA")}>版权与 DMCA</button>
         <button onClick={() => dialog("隐私政策")}>隐私政策</button>
         <button data-slot="sponsor" onClick={() => dialog("赞助合作")}>

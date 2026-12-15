@@ -35,6 +35,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
     "@lobehub/icons-static-svg": "^1.107.0",
-    "deno": "^2.9.9"
+    "deno": "^2.9.9",
+    "supabase": "^3.6.0"
   }
 }

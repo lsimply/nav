@@ -699,6 +699,59 @@ footer {
   flex-wrap: wrap;
   padding: 48px 55px 22px;
 }
+.github-corner {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  right: 0;
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: start end;
+  padding: 12px 11px 0 0;
+  color: #fff;
+  background: #202b3c;
+  clip-path: polygon(100% 0, 100% 100%, 0 0);
+  transition: background 0.2s ease;
+}
+.github-corner svg {
+  width: 22px;
+  height: 22px;
+  transform: translate(1px, -1px);
+}
+.github-corner:hover {
+  color: #fff;
+  background: #111827;
+}
+:root[data-theme="dark"] .github-corner {
+  background: #a9c9ff;
+  color: #12223b;
+}
+:root[data-theme="dark"] .github-corner:hover {
+  background: #c5dcff;
+  color: #12223b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .github-corner {
+    background: #a9c9ff;
+    color: #12223b;
+  }
+  :root:not([data-theme="light"]) .github-corner:hover {
+    background: #c5dcff;
+    color: #12223b;
+  }
+}
+@media (max-width: 600px) {
+  .github-corner {
+    width: 58px;
+    height: 58px;
+    padding: 9px 8px 0 0;
+  }
+  .github-corner svg {
+    width: 18px;
+    height: 18px;
+  }
+}
 .feedback {
   position: fixed;
   right: 24px;
