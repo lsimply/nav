@@ -753,6 +753,13 @@ footer {
   font-size: 13px;
   margin: 0;
 }
+.changelog b {
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .changelog a {
   color: var(--blue);
   font-size: 13px;

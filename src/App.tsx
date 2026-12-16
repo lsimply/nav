@@ -1082,13 +1082,13 @@ export default function App({ initial }: { initial: Site[] }) {
                   <time dateTime={item.date}>{item.date}</time>
                   <b>{item.title}</b>
                   {item.detail && <p>{item.detail}</p>}
-                  <a
+                  {/* <a
                     href={`https://github.com/lsimply/nav/commit/${item.hash}`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
                     查看 GitHub 提交
-                  </a>
+                  </a> */}
                 </article>
               ))}
               <a
