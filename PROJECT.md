@@ -108,7 +108,7 @@ npm run dev
 
 | 变量                                      | 用途                                                         |
 | ----------------------------------------- | ------------------------------------------------------------ |
-| `SITE_ORIGIN`                             | 允许的网站来源，只有协议、域名和可选端口，不含路径或末尾 `/` |
+| `SITE_ORIGINS`                            | 允许的网站来源，逗号分隔；只写协议和域名，不含路径 |
 | `NOTION_TOKEN` / `NOTION_DATA_SOURCE_ID`  | 读取目录及接收投稿                                           |
 | `TURNSTILE_SECRET`                        | 可选的 Turnstile 服务端密钥                                  |
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | Telegram 反馈接收配置                                        |
@@ -157,7 +157,7 @@ npm run dev
 2. 在仓库 Secrets 中设置 `NOTION_TOKEN`、`NOTION_DATA_SOURCE_ID`；无 Notion 配置时使用演示目录。
 3. 在仓库 Variables 中设置 Supabase URL、公钥、联系邮箱，以及可选的 Turnstile 公钥。
 4. 推送 `main` 或手动运行 Navi Pages 工作流。工作流自动计算站点路径，检查后构建并发布。
-5. 核对 Supabase 的 Redirect URLs 和函数 `SITE_ORIGIN` 与正式站点匹配。
+5. 核对 Supabase Redirect URLs 包含完整站点地址，并在函数 Secrets 的 `SITE_ORIGINS` 中配置允许的前端来源。GitHub Pages 项目站点的 Origin 不含 `/nav/` 路径。
 
 ### Docker
 

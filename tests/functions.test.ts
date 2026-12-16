@@ -1,9 +1,45 @@
 Deno.env.set("SITE_ORIGIN", "https://example.org");
+Deno.env.set(
+  "SITE_ORIGINS",
+  "https://nav.lyhub.de,https://lsimply.github.io,https://example.org",
+);
 Deno.env.set("SUPABASE_URL", "https://db.invalid");
 Deno.env.set("NOTION_TOKEN", "test");
 Deno.env.set("NOTION_DATA_SOURCE_ID", "demo");
 Deno.env.set("TELEGRAM_BOT_TOKEN", "test");
 const { handler } = await import("../supabase/functions/_shared/edge.ts");
+Deno.test("公开目录允许两个站点匿名读取并正确返回 CORS 来源", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    if (String(input).endsWith("/rpc/admit")) return Response.json(true);
+    return Response.json({ results: [], has_more: false });
+  };
+  try {
+    for (const origin of [
+      "https://nav.lyhub.de",
+      "https://lsimply.github.io",
+    ]) {
+      const response = await handler("sites")(
+        new Request("https://backend.invalid/functions/v1/sites", {
+          headers: { origin },
+        }),
+      );
+      if (response.status !== 200) throw Error(`匿名目录请求失败：${origin}`);
+      if (response.headers.get("Access-Control-Allow-Origin") !== origin)
+        throw Error(`CORS 来源不匹配：${origin}`);
+      if (response.headers.get("Vary") !== "Origin")
+        throw Error("缺少按 Origin 缓存区分");
+    }
+    const rejected = await handler("sites")(
+      new Request("https://backend.invalid/functions/v1/sites", {
+        headers: { origin: "https://other.example" },
+      }),
+    );
+    if (rejected.status !== 403) throw Error("未授权来源应被拒绝");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
 Deno.test("投稿强制待审核、拒绝无效输入、转发反馈并处理限流", async () => {
   let sent = "",
     allowed = true;

@@ -97,7 +97,7 @@ PUBLIC_SUPABASE_KEY=
 
 Never expose the `service_role` key to the browser.
 
-Set Edge Function secrets such as `SITE_ORIGIN`, `NOTION_TOKEN`, and `NOTION_DATA_SOURCE_ID`, then deploy:
+Set Edge Function secrets such as `SITE_ORIGINS`, `NOTION_TOKEN`, and `NOTION_DATA_SOURCE_ID`, then deploy. Separate allowed origins with commas, for example `https://nav.lyhub.de,https://lsimply.github.io`. For GitHub Pages project sites, omit the repository path such as `/nav/` from the origin:
 
 ```bash
 npx supabase functions deploy sites

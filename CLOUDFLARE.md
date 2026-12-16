@@ -77,12 +77,12 @@ https://你的项目ID.supabase.co/auth/v1/callback
 Cloudflare Pages 不会自动部署本项目的 Supabase Edge Functions。在 Supabase 函数 Secrets 中配置：
 
 ```dotenv
-SITE_ORIGIN=https://nav.example.com
+SITE_ORIGINS=https://nav.example.com,https://username.github.io
 NOTION_TOKEN=你的内部集成密钥
 NOTION_DATA_SOURCE_ID=网站目录的数据源ID
 ```
 
-`SITE_ORIGIN` 只有协议、域名和可选端口，不带末尾 `/` 或路径。它与 `PUBLIC_SITE_URL` 的格式不同。当前接口严格匹配单个来源，地址不匹配会返回 `403`。
+`SITE_ORIGINS` 是逗号分隔的来源白名单，只写协议、域名和可选端口，不带路径或末尾斜线。GitHub Pages 项目站点的来源不包含仓库路径，例如网页地址为 `https://username.github.io/project/` 时，Origin 填 `https://username.github.io`。函数精确匹配请求来源，并为匹配来源返回对应的 CORS 响应；其他来源返回 `403`。
 
 使用 Turnstile 时，在函数 Secrets 中配置 `TURNSTILE_SECRET`，并在 Turnstile 后台允许正式站点域名。反馈渠道密钥也要在 Supabase 配置，详见 [README](README.md) 的 Supabase 部分。
 
@@ -119,7 +119,7 @@ Pages 预览域名与正式域名不同，可能导致登录回跳至正式站�
 | 构建时 Notion 请求失败         | Token、数据源 ID、集成权限，以及 Notion API 是否可达         |
 | 图标、背景或页面路径错误       | `PUBLIC_SITE_URL` 是否仍保留旧站点子路径；修改后是否重新构建 |
 | 登录后跳错地址                 | Supabase Site URL、Redirect URLs 和构建时的站点地址          |
-| 动态目录、投稿或反馈返回 `403` | Supabase `SITE_ORIGIN` 是否与浏览器来源完全一致              |
+| 动态目录、投稿或反馈返回 `403` | Supabase `SITE_ORIGINS` 是否包含浏览器来源（不含路径）        |
 | 登录按钮提示云端未配置         | Pages 中 Supabase URL、公钥是否填写，并已重新构建            |
 | 只显示演示网站                 | Notion 构建变量是否缺失；动态目录接口是否已配置              |
 | 修改环境变量后没有生效         | 是否修改了正确环境，并触发了新的部署                         |

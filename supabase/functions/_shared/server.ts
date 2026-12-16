@@ -150,16 +150,22 @@ export function createHandler(
   }
   return function handler(route: Route) {
     return async (req: Request) => {
-      const origin = env("SITE_ORIGIN");
+      const origins = (env("SITE_ORIGINS") || env("SITE_ORIGIN"))
+        .split(",")
+        .map((value) => value.trim().replace(/\/$/, ""))
+        .filter(Boolean);
+      const requestOrigin = req.headers.get("origin") || "";
+      const origin = origins.includes(requestOrigin) ? requestOrigin : "";
       const headers = {
         "Access-Control-Allow-Origin": origin,
         "Access-Control-Allow-Headers": "apikey,content-type",
         "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+        Vary: "Origin",
         "Cache-Control": "no-store",
       };
       const reply = (status: number, data: unknown = { ok: false }) =>
         Response.json(data, { headers, status });
-      if (!origin || req.headers.get("origin") !== origin) return reply(403);
+      if (!origin) return reply(403);
       if (req.method === "OPTIONS") return reply(200);
       if (req.method !== (route === "sites" ? "GET" : "POST"))
         return reply(405);

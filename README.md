@@ -167,7 +167,7 @@ supabase functions deploy feedback
 完整部署顺序如下：
 
 1. 在 Supabase SQL Editor 执行 `supabase/migrations/20261215000000_navi.sql`。
-2. 在 Supabase Secrets 中设置 `SITE_ORIGIN`、`NOTION_TOKEN`、`NOTION_DATA_SOURCE_ID`，以及可选的 Telegram、飞书或 Turnstile 配置。
+2. 在 Supabase Secrets 中设置 `SITE_ORIGINS`、`NOTION_TOKEN`、`NOTION_DATA_SOURCE_ID`，以及可选的 Telegram、飞书或 Turnstile 配置。多个来源用英文逗号分隔，例如 `https://nav.lyhub.de,https://lsimply.github.io`；GitHub Pages 的 `/nav/` 路径不要写入来源值。
 3. 在项目根目录运行上面的三个 `npx supabase functions deploy ...` 命令。
 4. 在网站部署环境中设置 `PUBLIC_SUPABASE_URL` 和 `PUBLIC_SUPABASE_KEY`，然后重新构建前端。
 
