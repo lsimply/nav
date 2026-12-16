@@ -523,6 +523,18 @@ h2 {
   box-shadow: none;
   color: var(--sub);
 }
+.is-dragging {
+  opacity: 0.55;
+  transform: scale(0.98);
+}
+.drop-target {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+  background-color: var(--hover);
+}
+.shortcuts > div {
+  position: relative;
+}
 .plus svg.lucide {
   width: 27px;
   height: 27px;
@@ -611,6 +623,7 @@ article button svg.lucide {
 article button.modify {
   top: auto;
   bottom: 2px;
+  right: 2px;
 }
 .gold {
   fill: #ffbf35;
@@ -691,6 +704,27 @@ small {
 .empty button {
   color: var(--blue);
 }
+.loading-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: 9px;
+  vertical-align: 1px;
+  border: 2px solid var(--edge);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner {
+    animation-duration: 2s;
+  }
+}
 footer {
   color: var(--sub);
   font-size: 12px;
@@ -698,6 +732,30 @@ footer {
   justify-content: center;
   flex-wrap: wrap;
   padding: 48px 55px 22px;
+}
+.changelog {
+  display: grid;
+  gap: 16px;
+  max-height: 60vh;
+  overflow: auto;
+}
+.changelog article {
+  display: grid;
+  gap: 5px;
+  padding: 14px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--card);
+}
+.changelog time,
+.changelog p {
+  color: var(--sub);
+  font-size: 13px;
+  margin: 0;
+}
+.changelog a {
+  color: var(--blue);
+  font-size: 13px;
 }
 .github-corner {
   position: absolute;

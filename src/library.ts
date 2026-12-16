@@ -50,7 +50,7 @@ export function clean(items: unknown): Site[] {
   });
 }
 const guest = "navi-guest-v1";
-export function useLibrary(notice: (s: string) => void) {
+export function useLibrary(notice: (s: string) => void, defaults: Site[] = []) {
   const [db, setDb] = useState<SupabaseClient>(),
     [user, identify] = useState<User | null>(null),
     [items, show] = useState<Site[]>([]),
@@ -101,9 +101,34 @@ export function useLibrary(notice: (s: string) => void) {
             .eq("owner", uid)
             .maybeSingle();
           if (error) throw error;
-          list = clean(data?.items || []);
-          version = data?.revision || 0;
-        } else list = clean((await get(guest)) || []);
+          if (data) {
+            list = clean(data.items || []);
+            version = data.revision || 0;
+          } else {
+            list = clean(defaults);
+            const { data: created, error: createError } = await db.rpc(
+              "save_library",
+              { expected: 0, payload: list },
+            );
+            if (createError) throw createError;
+            if (created === -1) {
+              const { data: latest, error: latestError } = await db
+                .from("libraries")
+                .select("items,revision")
+                .eq("owner", uid)
+                .maybeSingle();
+              if (latestError) throw latestError;
+              list = clean(latest?.items || []);
+              version = latest?.revision || 0;
+            } else version = created || 1;
+          }
+        } else {
+          const stored = await get<Site[]>(guest);
+          if (stored === undefined && defaults.length) {
+            list = clean(defaults);
+            await set(guest, list);
+          } else list = clean(stored || []);
+        }
         if (!live || saving.current || version < rev.current) return;
         rev.current = version;
         show(list);

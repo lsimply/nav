@@ -99,7 +99,11 @@ test("本地提交、审核、刷新、下架与联系方式隔离", async (t) =
   const origin = "http://127.0.0.1:4322";
   const handle = createHandler(
     (k) =>
-      k === "SITE_ORIGIN" ? origin : k === "TURNSTILE_SECRET" ? "" : "demo",
+      k === "SITE_ORIGIN" || k === "SITE_ORIGINS"
+        ? origin
+        : k === "TURNSTILE_SECRET"
+          ? ""
+          : "demo",
     () => true,
   );
   t.mock.method(globalThis, "fetch", async (url, init) => {

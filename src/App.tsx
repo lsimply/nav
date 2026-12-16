@@ -29,7 +29,7 @@ import {
   Mail,
   ArrowLeft,
 } from "lucide-react";
-import { get, set } from "idb-keyval";
+import { del, get, set } from "idb-keyval";
 import { Logo, base } from "./Logo";
 import { merge, urlOf, type Site } from "../supabase/functions/_shared/catalog";
 import { useLibrary, api, online, catalogOnline, clean } from "./library";
@@ -41,6 +41,26 @@ const engines: Record<string, string> = {
 };
 const tabs = ["起始页", "探索", "我的收藏"],
   themes = ["auto", "light", "dark"];
+const updates = [
+  {
+    date: "2026-12-16",
+    title: "支持多个网站来源，公开目录无需登录",
+    detail: "Cloudflare 与 GitHub Pages 可共用后端；登录用于收藏云同步。",
+    hash: "e37de48",
+  },
+  {
+    date: "2026-12-16",
+    title: "修复 Pages 构建环境变量读取",
+    detail: "GitHub Pages 构建阶段可读取对应环境中的站点配置。",
+    hash: "5d4056c",
+  },
+  {
+    date: "2026-12-16",
+    title: "加入 Supabase 登录与云端收藏",
+    detail: "支持账号登录、跨设备同步，并完善网站目录与反馈功能。",
+    hash: "8e39679",
+  },
+];
 const match = (s: Site, q: string) =>
   [s.name, s.url, s.description, s.category, ...s.tags]
     .join(" ")
@@ -67,10 +87,14 @@ export default function App({ initial }: { initial: Site[] }) {
     [loginMethod, method] = useState("github"),
     [mail, address] = useState(""),
     [lineIndex, nextLine] = useState(0),
+    [customBackground, setCustomBackground] = useState(""),
+    [draggingUrl, setDraggingUrl] = useState(""),
+    [dropUrl, setDropUrl] = useState(""),
     [shot, image] = useState<File>(),
-    [status, report] = useState(""),
+    [status, report] = useState<"" | "loading" | "error">(""),
     [sort, arrange] = useState(false);
-  const lib = useLibrary(tell),
+  const defaultFavorites = initial.filter((s) => s.featured).slice(0, 7);
+  const lib = useLibrary(tell, defaultFavorites),
     { db, user, items, save } = lib,
     home = page === 0,
     mine = page === 2,
@@ -106,7 +130,7 @@ export default function App({ initial }: { initial: Site[] }) {
     .slice(0, home ? 8 : undefined);
   async function refresh() {
     if (!catalogOnline) return;
-    report("正在更新…");
+    report("loading");
     try {
       const raw = await api("sites"),
         next = clean(raw).map((s, i) => ({
@@ -119,7 +143,7 @@ export default function App({ initial }: { initial: Site[] }) {
     } catch {
       const cached = await get<Site[]>("public-sites").catch(() => null);
       if (cached) list(cached);
-      report("更新失败，已保留上次内容");
+      report("error");
     }
   }
   function change(i: number) {
@@ -132,6 +156,21 @@ export default function App({ initial }: { initial: Site[] }) {
     dialog("");
     window.scrollTo(0, 0);
   }
+  useEffect(() => {
+    let live = true,
+      objectUrl = "";
+    get<Blob>("navi-custom-background")
+      .then((blob) => {
+        if (!live || !blob) return;
+        objectUrl = URL.createObjectURL(blob);
+        setCustomBackground(objectUrl);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, []);
   useEffect(() => {
     const now = () =>
       time((previous) => {
@@ -228,14 +267,22 @@ export default function App({ initial }: { initial: Site[] }) {
       draggable: true,
       onDragStart: () => {
         drag.current = s.url;
+        setDraggingUrl(s.url);
       },
       onDragEnd: () => {
         drag.current = "";
+        setDraggingUrl("");
+        setDropUrl("");
       },
-      onDragOver: (e: React.DragEvent) => e.preventDefault(),
+      onDragOver: (e: React.DragEvent) => {
+        e.preventDefault();
+        if (drag.current !== s.url) setDropUrl(s.url);
+      },
       onDrop: (e: React.DragEvent) => {
         e.preventDefault();
+        if (!drag.current || drag.current === s.url) return;
         move(drag.current, s.url);
+        setDropUrl("");
       },
     };
   }
@@ -352,7 +399,11 @@ export default function App({ initial }: { initial: Site[] }) {
     <>
       <div
         className={"land " + (!home ? "compact" : "")}
-        style={{ backgroundImage: "url(" + base + "dawn.webp)" }}
+        style={{
+          backgroundImage: customBackground
+            ? `url("${customBackground}")`
+            : "url(" + base + "dawn.webp)",
+        }}
       />
       <a
         className="github-corner"
@@ -556,10 +607,15 @@ export default function App({ initial }: { initial: Site[] }) {
             </div>
             <div className="shortcuts">
               {quick.map((s, i) => (
-                <div key={s.url} {...reorder(s)}>
+                <div
+                  key={s.url}
+                  className={`${draggingUrl === s.url ? "is-dragging" : ""} ${dropUrl === s.url ? "drop-target" : ""}`}
+                  {...reorder(s)}
+                >
                   <a
                     href={s.url}
                     {...links}
+                    draggable={false}
                     onClick={(e) => {
                       if (sort) {
                         e.preventDefault();
@@ -601,7 +657,7 @@ export default function App({ initial }: { initial: Site[] }) {
             {sort && (
               <p className="hint">
                 {items.length
-                  ? "拖动排序，点击编辑收藏"
+                  ? "拖动卡片调整顺序；前 7 个会显示在首页快速访问"
                   : "点击收藏精选网站，调整顺序会将这些网站保存至个人收藏"}
               </p>
             )}
@@ -609,7 +665,12 @@ export default function App({ initial }: { initial: Site[] }) {
         )}
         <section className={"directory " + (home ? "" : "browse")}>
           <div className="row">
-            <h2>{home ? "精选网站" : mine ? "个人分类" : "网站分类"}</h2>
+              <h2>
+                {home ? "精选网站" : mine ? "个人分类" : "网站分类"}
+                {home && status === "loading" && (
+                  <span className="loading-spinner" role="status" aria-label="正在加载目录" />
+                )}
+              </h2>
             {home && chips}
             <button
               onClick={() =>
@@ -620,13 +681,17 @@ export default function App({ initial }: { initial: Site[] }) {
               {home ? <ChevronRight /> : <Plus />}
             </button>
           </div>
-          {status && (
+          {mine && (
+            <p className="hint">
+              拖动收藏卡片调整顺序；排在前 7 位的收藏会显示在首页“快速访问”。拖动时不会打开网站。
+            </p>
+          )}
+          {status === "error" && (
             <button
               className="hint"
-              disabled={status.includes("正在")}
               onClick={refresh}
             >
-              {status} {status.includes("失败") && "· 重试"}
+              目录更新失败，已保留现有内容 · 重试
             </button>
           )}
           <div className="content">
@@ -649,8 +714,12 @@ export default function App({ initial }: { initial: Site[] }) {
                 {shown.map((s) => {
                   const active = items.some((i) => i.url === s.url);
                   return (
-                    <article key={s.url} {...(mine ? reorder(s) : {})}>
-                      <a href={s.url} {...links}>
+                    <article
+                      key={s.url}
+                      className={`${draggingUrl === s.url ? "is-dragging" : ""} ${dropUrl === s.url ? "drop-target" : ""}`}
+                      {...(mine ? reorder(s) : {})}
+                    >
+                      <a href={s.url} {...links} draggable={false}>
                         <Logo site={s} />
                         <div className="min-w-0">
                           <b>{s.name}</b>
@@ -728,6 +797,7 @@ export default function App({ initial }: { initial: Site[] }) {
           <SiBilibili aria-hidden="true" />
           {/* <span>哔哩哔哩</span> */}
         </a>
+        <button onClick={() => dialog("更新日志")}>更新日志</button>
         <button onClick={() => dialog("版权与 DMCA")}>版权与 DMCA</button>
         <button onClick={() => dialog("隐私政策")}>隐私政策</button>
         <button data-slot="sponsor" onClick={() => dialog("赞助合作")}>
@@ -829,6 +899,11 @@ export default function App({ initial }: { initial: Site[] }) {
                   }
                 />
               </label>
+              {modal === "添加收藏" && (
+                <small className="hint">
+                  添加后可在“我的收藏”中拖动排序，排在前 7 位的会显示在首页“快速访问”。
+                </small>
+              )}
             </>
           )}
           {modal === "意见反馈" && (
@@ -969,6 +1044,31 @@ export default function App({ initial }: { initial: Site[] }) {
               <p>尚未配置云端登录。你仍可在此浏览器保存、导入和导出收藏。</p>
             ))}
           {modal === "账号" && <p>{user?.email}</p>}
+          {modal === "更新日志" && (
+            <div className="changelog">
+              {updates.map((item) => (
+                <article key={item.hash}>
+                  <time dateTime={item.date}>{item.date}</time>
+                  <b>{item.title}</b>
+                  <p>{item.detail}</p>
+                  {/* <a
+                    href={`https://github.com/lsimply/nav/commit/${item.hash}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    查看 GitHub 提交
+                  </a> */}
+                </article>
+              ))}
+              <a
+                href="https://github.com/lsimply/nav"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                查看全部更新
+              </a>
+            </div>
+          )}
           {modal === "偏好设置" && (
             <>
               <label>
@@ -984,6 +1084,41 @@ export default function App({ initial }: { initial: Site[] }) {
                   ))}
                 </select>
               </label>
+              <label>
+                自定义背景（图片保存在本机浏览器，最大 8 MB）
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    try {
+                      if (!file.type.startsWith("image/") || file.size > 8_000_000)
+                        throw Error("请选择 8 MB 以内的图片");
+                      await set("navi-custom-background", file);
+                      if (customBackground.startsWith("blob:"))
+                        URL.revokeObjectURL(customBackground);
+                      setCustomBackground(URL.createObjectURL(file));
+                    } catch (e: any) {
+                      warn(e.message || "背景保存失败");
+                    }
+                    e.currentTarget.value = "";
+                  }}
+                />
+              </label>
+              {customBackground && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await del("navi-custom-background");
+                    if (customBackground.startsWith("blob:"))
+                      URL.revokeObjectURL(customBackground);
+                    setCustomBackground("");
+                  }}
+                >
+                  恢复默认山景背景
+                </button>
+              )}
               <label>
                 <input
                   type="checkbox"
