@@ -1,5 +1,12 @@
 import type { Site } from "../supabase/functions/_shared/catalog";
 const rows = [
+  [
+    "简屿 Navi",
+    "github.com/lsimply/nav",
+    "工具",
+    "开源个人导航页，汇集网站搜索、收藏与日历",
+    "开源 搜索",
+  ],
   ["ChatGPT", "chatgpt.com", "AI 工具", "对话、写作与编程助手", "对话 写作"],
   ["GitHub", "github.com", "开发", "代码托管与开源协作", "代码 社区"],
   ["YouTube", "www.youtube.com", "影音", "探索全球精彩视频", "视频"],

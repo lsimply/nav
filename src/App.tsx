@@ -35,8 +35,8 @@ import { merge, urlOf, type Site } from "../supabase/functions/_shared/catalog";
 import { useLibrary, api, online, catalogOnline, clean } from "./library";
 const engines: Record<string, string> = {
   Google: "https://www.google.com/search?q=",
-  Bing: "https://www.bing.com/search?q=",
   百度: "https://www.baidu.com/s?wd=",
+   Bing: "https://www.bing.com/search?q=",
   DuckDuckGo: "https://duckduckgo.com/?q=",
 };
 const tabs = ["起始页", "探索", "我的收藏"],
@@ -74,7 +74,7 @@ export default function App({ initial }: { initial: Site[] }) {
     [theme, paint] = useState("auto"),
     [hide, toggle] = useState(false),
     [blank, target] = useState(false),
-    [engine, choose] = useState("Google"),
+    [engine, choose] = useState("Bing"),
     [query, search] = useState(""),
     [focus, look] = useState(false),
     [selected, pick] = useState(-1),
@@ -89,6 +89,11 @@ export default function App({ initial }: { initial: Site[] }) {
     [mail, address] = useState(""),
     [lineIndex, nextLine] = useState(0),
     [customBackground, setCustomBackground] = useState(""),
+    [quickLimit, setQuickLimit] = useState(() => typeof localStorage === "undefined" ? 7 : Number(localStorage.getItem("navi-quick-limit") || 7)),
+    [backgroundDim, setBackgroundDim] = useState(() => typeof localStorage === "undefined" ? 0 : Number(localStorage.getItem("navi-background-dim") || 0)),
+    [backgroundBlur, setBackgroundBlur] = useState(() => typeof localStorage === "undefined" ? 0 : Number(localStorage.getItem("navi-background-blur") || 0)),
+    [importMode, setImportMode] = useState<"merge" | "replace">("merge"),
+    [removeTarget, setRemoveTarget] = useState<Site>(),
     [updates, setUpdates] = useState<UpdateItem[]>(fallbackUpdates),
     [updatesLoading, setUpdatesLoading] = useState(false),
     [draggingUrl, setDraggingUrl] = useState(""),
@@ -96,7 +101,7 @@ export default function App({ initial }: { initial: Site[] }) {
     [shot, image] = useState<File>(),
     [status, report] = useState<"" | "loading" | "error">(""),
     [sort, arrange] = useState(false);
-  const defaultFavorites = initial.filter((s) => s.featured).slice(0, 7);
+  const defaultFavorites = initial.filter((s) => s.featured);
   const lib = useLibrary(tell, defaultFavorites),
     { db, user, items, save } = lib,
     home = page === 0,
@@ -107,9 +112,9 @@ export default function App({ initial }: { initial: Site[] }) {
     pop = useRef<HTMLDialogElement>(null),
     drag = useRef("");
   const featured = sites.filter((s) => s.featured),
-    quick = (items.length ? items : featured.length ? featured : sites).slice(
+    quick = (lib.ready ? (items.length ? items : featured.length ? featured : sites) : []).slice(
       0,
-      7,
+      quickLimit === 0 ? undefined : quickLimit,
     ),
     categories = Array.from(new Set(source.map((s) => s.category))),
     tags = Array.from(
@@ -151,6 +156,10 @@ export default function App({ initial }: { initial: Site[] }) {
   }
   function change(i: number) {
     view(i);
+    if (typeof history !== "undefined") {
+      const hash = ["home", "explore", "favorites"][i] || "home";
+      history.replaceState(null, "", `${location.pathname}${location.search}#${hash}`);
+    }
     search("");
     filter("");
     label("");
@@ -159,6 +168,11 @@ export default function App({ initial }: { initial: Site[] }) {
     dialog("");
     window.scrollTo(0, 0);
   }
+  useEffect(() => {
+    const hash = typeof location !== "undefined" ? location.hash.slice(1) : "";
+    const restored = { home: 0, explore: 1, favorites: 2 }[hash as "home" | "explore" | "favorites"];
+    if (restored !== undefined) view(restored);
+  }, []);
   useEffect(() => {
     let live = true,
       objectUrl = "";
@@ -188,7 +202,7 @@ export default function App({ initial }: { initial: Site[] }) {
         if (!live) return;
         const next = commits.map((item) => ({
           hash: item.sha.slice(0, 7),
-          title: (item.commit?.message || "").split("\n")[0].trim(),
+          title: (item.commit?.message || ""),
           date: (item.commit?.author?.date || "").slice(0, 10),
         })).filter((item) => /[\u3400-\u9fff]/.test(item.title));
         if (next.length) setUpdates(next);
@@ -233,8 +247,8 @@ export default function App({ initial }: { initial: Site[] }) {
       tell("GitHub 登录未完成，请重新尝试");
       history.replaceState(null, "", location.pathname + location.search);
     }
-    if (Object.hasOwn(engines, localStorage.engine))
-      choose(localStorage.engine);
+    const savedEngine = localStorage.getItem("navi-engine") || localStorage.engine;
+    if (savedEngine && Object.hasOwn(engines, savedEngine)) choose(savedEngine);
     refresh();
     return () => {
       clearInterval(timer);
@@ -273,7 +287,11 @@ export default function App({ initial }: { initial: Site[] }) {
   }
   function star(s: Site) {
     let active = items.some((i) => i.url === s.url);
-    if (active && mine && !confirm("从收藏中移除 " + s.name + "？")) return;
+    if (active && mine) {
+      setRemoveTarget(s);
+      dialog("确认移除");
+      return;
+    }
     // 新收藏固定插入第一位；先过滤同网址，保证已有收藏的相对顺序不变。
     const next = active
       ? items.filter((i) => i.url !== s.url)
@@ -433,6 +451,7 @@ export default function App({ initial }: { initial: Site[] }) {
           backgroundImage: customBackground
             ? `url("${customBackground}")`
             : "url(" + base + "dawn.webp)",
+          filter: `brightness(${1 - backgroundDim / 100}) blur(${backgroundBlur}px)`,
         }}
       />
       <a
@@ -556,7 +575,7 @@ export default function App({ initial }: { initial: Site[] }) {
                   value={engine}
                   onChange={(e) => {
                     choose(e.target.value);
-                    localStorage.engine = e.target.value;
+                    localStorage.setItem("navi-engine", e.target.value);
                   }}
                 >
                   {Object.keys(engines).map((n) => (
@@ -636,6 +655,7 @@ export default function App({ initial }: { initial: Site[] }) {
               </button>
             </div>
             <div className="shortcuts">
+              {!lib.ready && <div className="quick-loading" aria-live="polite">正在读取收藏…</div>}
               {quick.map((s, i) => (
                 <div
                   key={s.url}
@@ -753,7 +773,7 @@ export default function App({ initial }: { initial: Site[] }) {
                         <Logo site={s} />
                         <div className="min-w-0">
                           <b>{s.name}</b>
-                          <small>
+                          <small title={s.description || new URL(s.url).hostname}>
                             {s.description || new URL(s.url).hostname}
                           </small>
                         </div>
@@ -828,6 +848,7 @@ export default function App({ initial }: { initial: Site[] }) {
           {/* <span>哔哩哔哩</span> */}
         </a>
         <button onClick={() => dialog("更新日志")}>更新日志</button>
+        <button onClick={() => dialog("使用说明")}>使用说明</button>
         <button onClick={() => dialog("版权与 DMCA")}>版权与 DMCA</button>
         <button onClick={() => dialog("隐私政策")}>隐私政策</button>
         <button data-slot="sponsor" onClick={() => dialog("赞助合作")}>
@@ -1074,6 +1095,20 @@ export default function App({ initial }: { initial: Site[] }) {
               <p>尚未配置云端登录。你仍可在此浏览器保存、导入和导出收藏。</p>
             ))}
           {modal === "账号" && <p>{user?.email}</p>}
+          {modal === "确认移除" && removeTarget && (
+            <div className="confirm-removal">
+              <p>确定要从收藏夹移除「{removeTarget.name}」吗？</p>
+              <div className="actions">
+                <button onClick={() => { setRemoveTarget(undefined); dialog(""); }}>取消</button>
+                <button className="danger" onClick={() => {
+                  const target = removeTarget;
+                  setRemoveTarget(undefined);
+                  dialog("");
+                  act(() => save(items.filter((item) => item.url !== target.url)), "已移除收藏");
+                }}>移除收藏</button>
+              </div>
+            </div>
+          )}
           {modal === "更新日志" && (
             <div className="changelog">
               {updatesLoading && <p className="hint">正在通过 GitHub 加速镜像获取更新…</p>}
@@ -1100,8 +1135,30 @@ export default function App({ initial }: { initial: Site[] }) {
               </a>
             </div>
           )}
+          {modal === "使用说明" && (
+            <div className="usage-guide">
+              <section>
+                <h3>搜索与访问</h3>
+                <p>在首页输入关键词搜索网页，或切换搜索引擎后直接提交。点击网站卡片即可打开，设置中可以选择是否在新标签页打开。</p>
+              </section>
+              <section>
+                <h3>收藏与快速访问</h3>
+                <p>点击星标收藏网站。进入“我的收藏”后可拖动卡片调整顺序，排在前面的收藏会显示在首页“快速访问”。</p>
+              </section>
+              <section>
+                <h3>游客与登录</h3>
+                <p>不登录也可以浏览目录和使用本地收藏。登录后，收藏可以在不同设备之间同步；游客收藏也可以在设置中导出或导入。</p>
+              </section>
+              <section>
+                <h3>设置与反馈</h3>
+                <p>在偏好设置中可以修改主题、背景、快速访问数量、搜索引擎和收藏数据。发现失效网站或有新网站推荐，可以使用页面底部的反馈入口。</p>
+              </section>
+            </div>
+          )}
           {modal === "偏好设置" && (
-            <>
+            <div className="settings-groups">
+              <section className="settings-group">
+                <h3>外观</h3>
               <label>
                 外观
                 <select
@@ -1151,6 +1208,23 @@ export default function App({ initial }: { initial: Site[] }) {
                 </button>
               )}
               <label>
+                背景遮罩：{backgroundDim}%
+                <input type="range" min="0" max="50" step="5" value={backgroundDim} onChange={(e) => { const v = Number(e.target.value); setBackgroundDim(v); localStorage.setItem("navi-background-dim", String(v)); }} />
+              </label>
+              <label>
+                背景模糊：{backgroundBlur}px
+                <input type="range" min="0" max="12" step="1" value={backgroundBlur} onChange={(e) => { const v = Number(e.target.value); setBackgroundBlur(v); localStorage.setItem("navi-background-blur", String(v)); }} />
+              </label>
+              </section>
+              <section className="settings-group">
+                <h3>首页行为</h3>
+              <label>
+                默认搜索引擎
+                <select value={engine} onChange={(e) => { choose(e.target.value); localStorage.setItem("navi-engine", e.target.value); }}>
+                  {Object.keys(engines).map((n) => <option key={n}>{n}</option>)}
+                </select>
+              </label>
+              <label>
                 <input
                   type="checkbox"
                   checked={!hide}
@@ -1172,6 +1246,15 @@ export default function App({ initial }: { initial: Site[] }) {
                 />{" "}
                 在新标签页打开网站
               </label>
+              <label>
+                快速访问数量
+                <select value={quickLimit} onChange={(e) => { const v = Number(e.target.value); setQuickLimit(v); localStorage.setItem("navi-quick-limit", String(v)); }}>
+                  <option value="5">5 个</option><option value="7">7 个</option><option value="9">9 个</option><option value="0">全部收藏</option>
+                </select>
+              </label>
+              </section>
+              <section className="settings-group">
+                <h3>收藏数据</h3>
               <button
                 type="button"
                 disabled={!lib.ready}
@@ -1190,6 +1273,13 @@ export default function App({ initial }: { initial: Site[] }) {
                 导出收藏
               </button>
               <label>
+                导入方式
+                <select value={importMode} onChange={(e) => setImportMode(e.target.value as "merge" | "replace")}>
+                  <option value="merge">合并导入（保留现有收藏）</option>
+                  <option value="replace">覆盖导入（替换现有收藏）</option>
+                </select>
+              </label>
+              <label>
                 导入 JSON 收藏
                 <input
                   type="file"
@@ -1199,11 +1289,11 @@ export default function App({ initial }: { initial: Site[] }) {
                     if (!file) return;
                     try {
                       if (file.size > 5000000) throw Error("文件过大");
-                      await save(
-                        merge(items, clean(JSON.parse(await file.text()))),
-                      );
+                      const imported = clean(JSON.parse(await file.text()));
+                      if (importMode === "replace" && !window.confirm("覆盖后将替换现有收藏，确定继续吗？")) return;
+                      await save(importMode === "merge" ? merge(items, imported) : imported);
                       dialog("");
-                      tell("已合并收藏");
+                      tell(importMode === "merge" ? "已合并收藏" : "已覆盖收藏");
                     } catch {
                       warn("导入失败，请检查文件与连接");
                     }
@@ -1223,7 +1313,13 @@ export default function App({ initial }: { initial: Site[] }) {
                   合并本机游客收藏
                 </button>
               )}
-            </>
+              </section>
+              <section className="settings-group settings-about">
+                <h3>关于</h3>
+                <p>简屿 Navi · 本地设置只保存在当前浏览器。</p>
+                <a href="https://github.com/lsimply/nav" target="_blank" rel="noopener noreferrer">查看 GitHub 项目</a>
+              </section>
+            </div>
           )}
           {modal === "隐私政策" && (
             <p>
@@ -1252,7 +1348,7 @@ export default function App({ initial }: { initial: Site[] }) {
           {import.meta.env.PUBLIC_TURNSTILE_KEY &&
             ["推荐网站", "意见反馈"].includes(modal) && <Turnstile />}
           {err && <p role="alert">{err}</p>}
-          <button
+          {modal !== "确认移除" && <button
             className="primary"
             disabled={
               wait ||
@@ -1278,7 +1374,7 @@ export default function App({ initial }: { initial: Site[] }) {
                       : modal === "意见反馈"
                         ? "提交反馈"
                         : "完成"}
-          </button>
+          </button>}
           {modal === "登录" && online && (
             <small className="login-footnote">
               仅用于同步个人收藏，你也可以继续以游客身份浏览。

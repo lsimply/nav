@@ -160,8 +160,9 @@ nav svg.lucide,
   min-width: 40px;
   border-radius: 30px;
 }
-.actions button:hover,
+/* .actions button:hover, */
 .login {
+  /* background: var(--glass); */
   background: var(--glass);
 }
 .login {
@@ -477,6 +478,14 @@ h2 {
   gap: 12px;
   margin: 21px -5px 0;
 }
+.quick-loading {
+  grid-column: 1 / -1;
+  min-height: 65px;
+  display: grid;
+  place-items: center;
+  color: var(--sub);
+  font-size: 14px;
+}
 .shortcuts a,
 .shortcuts > button,
 .empty {
@@ -546,13 +555,21 @@ article:hover {
   box-shadow: 0 8px 24px #1d48731a;
 }
 .shortcuts a > span:last-child,
-b,
-article small {
+b {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   display: block;
+}
+article small {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--sub);
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .arrows {
   justify-content: center;
@@ -757,12 +774,26 @@ footer {
   max-width: none;
   overflow: visible;
   text-overflow: clip;
-  white-space: normal;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .changelog a {
   color: var(--blue);
   font-size: 13px;
+}
+.confirm-removal {
+  display: grid;
+  gap: 22px;
+}
+.confirm-removal p {
+  margin: 0;
+  color: var(--sub);
+}
+.confirm-removal .danger {
+  padding: 10px;
+  color: #fff;
+  background: #dc4b4b;
+  border-color: #dc4b4b;
 }
 .github-corner {
   position: absolute;
@@ -856,6 +887,51 @@ dialog form {
 dialog form > * {
   min-width: 0;
 }
+.settings-groups {
+  display: grid;
+  gap: 20px;
+  max-height: 62vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.settings-group {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+}
+.settings-group h3 {
+  margin: 0 0 2px;
+  font-size: 17px;
+}
+.settings-group input[type="range"] {
+  width: 100%;
+  accent-color: var(--blue);
+}
+.settings-about p { margin: 0; color: var(--sub); font-size: 13px; }
+.usage-guide {
+  display: grid;
+  gap: 16px;
+  max-height: 62vh;
+  overflow-y: auto;
+}
+.usage-guide section {
+  padding: 14px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+}
+.usage-guide h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+.usage-guide p {
+  margin: 0;
+  color: var(--sub);
+  line-height: 1.65;
+}
 dialog input:not([type="checkbox"], [type="radio"]),
 dialog select,
 textarea {
@@ -867,6 +943,15 @@ textarea {
   width: 100%;
   margin-top: 5px;
   font-size: 16px;
+}
+dialog select {
+  appearance: none;
+  padding-right: 44px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--sub) 50%),
+    linear-gradient(135deg, var(--sub) 50%, transparent 50%);
+  background-position: calc(100% - 19px) 50%, calc(100% - 13px) 50%;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
 }
 dialog input::file-selector-button {
   color: var(--blue);

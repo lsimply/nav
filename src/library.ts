@@ -124,9 +124,12 @@ export function useLibrary(notice: (s: string) => void, defaults: Site[] = []) {
           }
         } else {
           const stored = await get<Site[]>(guest);
-          if (stored === undefined && defaults.length) {
+          const migrated = typeof localStorage !== "undefined" && localStorage.getItem("navi-defaults-v2") === "1";
+          if (defaults.length && !migrated) {
             list = clean(defaults);
+            if (stored?.length) list = merge(list, clean(stored));
             await set(guest, list);
+            if (typeof localStorage !== "undefined") localStorage.setItem("navi-defaults-v2", "1");
           } else list = clean(stored || []);
         }
         if (!live || saving.current || version < rev.current) return;
