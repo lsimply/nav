@@ -248,8 +248,12 @@ export default function App({ initial }: { initial: Site[] }) {
   function star(s: Site) {
     let active = items.some((i) => i.url === s.url);
     if (active && mine && !confirm("从收藏中移除 " + s.name + "？")) return;
+    // 新收藏固定插入第一位；先过滤同网址，保证已有收藏的相对顺序不变。
+    const next = active
+      ? items.filter((i) => i.url !== s.url)
+      : [s, ...items.filter((i) => i.url !== s.url)];
     act(
-      () => save(active ? items.filter((i) => i.url !== s.url) : [s, ...items]),
+      () => save(next),
       active ? "已移除收藏" : "已加入我的收藏",
     );
   }
