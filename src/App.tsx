@@ -41,7 +41,7 @@ const engines: Record<string, string> = {
 };
 const tabs = ["起始页", "探索", "我的收藏"],
   themes = ["auto", "light", "dark"];
-const updates = [
+const fallbackUpdates = [
   {
     date: "2026-12-16",
     title: "支持多个网站来源，公开目录无需登录",
@@ -61,6 +61,7 @@ const updates = [
     hash: "8e39679",
   },
 ];
+type UpdateItem = { date: string; title: string; hash: string; detail?: string };
 const match = (s: Site, q: string) =>
   [s.name, s.url, s.description, s.category, ...s.tags]
     .join(" ")
@@ -88,6 +89,8 @@ export default function App({ initial }: { initial: Site[] }) {
     [mail, address] = useState(""),
     [lineIndex, nextLine] = useState(0),
     [customBackground, setCustomBackground] = useState(""),
+    [updates, setUpdates] = useState<UpdateItem[]>(fallbackUpdates),
+    [updatesLoading, setUpdatesLoading] = useState(false),
     [draggingUrl, setDraggingUrl] = useState(""),
     [dropUrl, setDropUrl] = useState(""),
     [shot, image] = useState<File>(),
@@ -170,6 +173,29 @@ export default function App({ initial }: { initial: Site[] }) {
       live = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
+  }, []);
+  useEffect(() => {
+    let live = true;
+    setUpdatesLoading(true);
+    fetch("https://gh-proxy.com/https://api.github.com/repos/lsimply/nav/commits?per_page=20", {
+      headers: { Accept: "application/vnd.github+json" },
+    })
+      .then((response) => {
+        if (!response.ok) throw Error("GitHub 更新日志请求失败");
+        return response.json();
+      })
+      .then((commits: Array<{ sha: string; commit?: { message?: string; author?: { date?: string } } }>) => {
+        if (!live) return;
+        const next = commits.map((item) => ({
+          hash: item.sha.slice(0, 7),
+          title: (item.commit?.message || "").split("\n")[0].trim(),
+          date: (item.commit?.author?.date || "").slice(0, 10),
+        })).filter((item) => /[\u3400-\u9fff]/.test(item.title));
+        if (next.length) setUpdates(next);
+      })
+      .catch(() => {})
+      .finally(() => { if (live) setUpdatesLoading(false); });
+    return () => { live = false; };
   }, []);
   useEffect(() => {
     const now = () =>
@@ -1050,18 +1076,19 @@ export default function App({ initial }: { initial: Site[] }) {
           {modal === "账号" && <p>{user?.email}</p>}
           {modal === "更新日志" && (
             <div className="changelog">
+              {updatesLoading && <p className="hint">正在通过 GitHub 加速镜像获取更新…</p>}
               {updates.map((item) => (
                 <article key={item.hash}>
                   <time dateTime={item.date}>{item.date}</time>
                   <b>{item.title}</b>
-                  <p>{item.detail}</p>
-                  {/* <a
+                  {item.detail && <p>{item.detail}</p>}
+                  <a
                     href={`https://github.com/lsimply/nav/commit/${item.hash}`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
                     查看 GitHub 提交
-                  </a> */}
+                  </a>
                 </article>
               ))}
               <a
