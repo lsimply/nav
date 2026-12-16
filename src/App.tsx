@@ -119,8 +119,8 @@ export default function App({ initial }: { initial: Site[] }) {
     found = merge(items, sites)
       .filter((s) => match(s, query))
       .slice(0, 5);
-  const other = source.filter((s) => !quick.some((q) => q.url === s.url));
-  const shown = (home && !category && other.length ? other : source)
+  // 快速访问是精选网站的快捷入口，不从下方精选列表中移除原卡片。
+  const shown = source
     .filter(
       (s) =>
         (!category || s.category === category) &&
